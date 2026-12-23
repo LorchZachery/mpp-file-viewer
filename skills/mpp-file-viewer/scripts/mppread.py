@@ -490,6 +490,11 @@ def load(data):
     _links(Table(r, "TBkndCons", r.fmap(131096)), p)
     _calendars(r, rk, p)
     _aliases(r, p)
+    if r.ole.damaged:
+        if not any(t.name for t in p.tasks):
+            raise MppError("it is damaged or cut short, and no task in it can be read; get a fresh copy")
+        p.warnings.append("part of the file is missing (often an unfinished download), so tasks, links, dates or "
+                          "holidays may be missing here; get a fresh copy")
     return p
 
 

@@ -15,7 +15,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SCRIPTS = os.path.join(HERE, "..", "skills", "mpp-file-viewer", "scripts")
 sys.path.insert(0, HERE)
 sys.path.insert(0, SCRIPTS)
+import convert  # noqa: E402
 import make_mpp  # noqa: E402
+import mppkit  # noqa: E402
 import schedule  # noqa: E402
 import test_reader  # noqa: E402
 import xmlout  # noqa: E402
@@ -128,6 +130,12 @@ class Convert(unittest.TestCase):
         for s in ("Initial team meeting", "CONTROL POINT - Platform", "Market research Europe-Asia routes"):
             self.assertIn(s, text)
 
+    def test_late_means_the_same_as_in_info(self):
+        with open(os.path.join(SCRIPTS, "viewer.html"), encoding="utf-8") as fh:
+            late = re.search(r'filt==="late"&&!\((.*?)\)\)return', fh.read()).group(1)
+        self.assertIn("&&t.a", late)  # not tasks that are switched off
+        self.assertIn("Math.floor(today/DAY)*DAY", late)  # not tasks due today
+
     def test_html_is_self_contained_and_safe(self):
         nasty = [dict(uid=1, id=1, name="</script><script>alert(1)</script>", level=1, start=test_reader.D(2026, 1, 5, 8),
                       finish=test_reader.D(2026, 1, 6, 17))]
@@ -152,6 +160,39 @@ class Convert(unittest.TestCase):
         self.convert(src, "--to", "csv")
         with open(self.path("f", "f-tasks.csv"), encoding="utf-8-sig") as fh:
             self.assertIn("'=1+1", fh.read())
+
+    def test_csv_headers_cannot_run_as_formulas(self):
+        path = os.path.join(self.tmp.name, "h.csv")
+        convert._csv(path, ["ID", "=1+1"], [[1, -5]])
+        with open(path, encoding="utf-8-sig") as fh:
+            self.assertEqual(fh.read().split(), ["ID,'=1+1", "1,-5"])
+
+    def test_an_old_pdf_is_not_taken_for_a_new_one(self):
+        old = os.path.join(self.tmp.name, "old.pdf")
+        with open(old, "wb") as fh:
+            fh.write(b"%PDF old")
+        self.assertFalse(mppkit.browser_pdf(sys.executable, "page.html", old))  # python is a browser that always fails
+
+    def test_one_bad_file_does_not_stop_the_others(self):
+        src = os.path.join(self.tmp.name, "in")
+        os.makedirs(src)
+        zipped = os.path.join(src, "plans.zip")
+        with zipfile.ZipFile(zipped, "w", zipfile.ZIP_DEFLATED) as z:
+            z.write(WBS, "bad.mpp")
+            z.write(WBS, "good.mpp")
+            at = z.getinfo("bad.mpp").header_offset + 30 + len("bad.mpp")
+        with open(zipped, "r+b") as fh:
+            fh.seek(at)
+            fh.write(b"\xff" * 40)
+        want = 1
+        try:
+            os.symlink(os.path.join(src, "gone"), os.path.join(src, "link.mpp"))
+            want = 2
+        except OSError:
+            pass  # Windows allows links only to some users
+        code, rep, err = self.convert(src, "--to", "md")
+        self.assertEqual((code, err), (3, ""))
+        self.assertEqual((rep["converted"], rep["failed"]), (1, want))
 
     def test_non_western_names_without_a_browser_are_reported(self):
         t = [dict(uid=1, id=1, name="\u0417\u0430\u0434\u0430\u0447\u0430", level=1, start=test_reader.D(2026, 1, 5, 8),

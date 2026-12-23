@@ -131,13 +131,35 @@ class NotProjects(unittest.TestCase):
         data = fx("wbs-practice.mpp")
         for n in range(1, 40):
             cut = data[:len(data) * n // 40]
-            p, err = mppkit.load(mppkit.Source("x.mpp", lambda d=cut: d, len(cut)))
+            p, err = mppkit.load(mppkit.Source("x.mpp", lambda d=cut: d))
             self.assertTrue(p or err)
         broken = bytearray(data)
         for i in range(3000, len(broken), 997):
             broken[i] ^= 0xFF
-        p, err = mppkit.load(mppkit.Source("x.mpp", lambda: bytes(broken), len(broken)))
+        p, err = mppkit.load(mppkit.Source("x.mpp", lambda: bytes(broken)))
         self.assertTrue(p or err)
+
+    def test_a_cut_short_file_says_so(self):
+        """Its links and holidays sit near the end: they used to vanish without a word."""
+        data = fx("wbs-practice.mpp")
+        whole, cut = mppread.load(data), mppread.load(data[:len(data) * 39 // 40])
+        self.assertEqual((len(whole.links), whole.warnings), (2, []))
+        self.assertEqual((len(cut.tasks), len(cut.links)), (len(whole.tasks), 0))
+        self.assertIn("part of the file is missing", cut.warnings[0])
+        data = fx("export-import-dependencies.mpp")
+        with self.assertRaisesRegex(mppread.MppError, "damaged or cut short"):
+            mppread.load(data[:len(data) * 34 // 40])
+
+
+class CustomColumns(unittest.TestCase):
+    def test_a_renamed_column_never_replaces_a_real_one(self):
+        p = mppread.load(make_mpp.plan("12", TASKS))
+        for name in ("Start", "Unique ID"):
+            p.names["task"]["Text1"] = name
+            heads, rows = schedule.View(p).task_table()
+            self.assertEqual(len(set(heads)), len(heads))
+            row = dict(zip(heads, rows[1]))
+            self.assertEqual((row["Start"], row["Unique ID"], row[name + " (Text1)"]), (D(2004, 3, 1, 8), 2, "North lot"))
 
 
 class Notes(unittest.TestCase):

@@ -56,8 +56,7 @@ def parse_formats(value):
 def _csv(path, heads, rows):
     with open(path, "w", encoding="utf-8-sig", newline="") as fh:  # the BOM makes Excel read accents correctly
         w = csv.writer(fh)
-        w.writerow(heads)
-        for r in rows:
+        for r in [heads] + rows:
             cells = [schedule.cell(c) for c in r]
             # a leading = + - @ would run as a formula when the CSV is opened in a spreadsheet
             w.writerow(["'" + s if isinstance(c, str) and s[:1] in ("=", "+", "-", "@") else s
@@ -93,7 +92,7 @@ def as_json(v, title, source):
     p = v.p
     s, f = v.span()
     return {"title": title, "source": source, "format": p.fmt, "author": p.author, "start": schedule.day(s),
-            "finish": schedule.day(f), "currency": p.currency, "totals": v.totals(), "tasks": table(*v.task_table()),
+            "finish": schedule.day(f), "currency": p.currency, "warnings": p.warnings, "totals": v.totals(), "tasks": table(*v.task_table()),
             "resources": table(*v.resource_table()), "assignments": table(*v.assignment_table()),
             "calendars": [{"name": c.name, "resource": v.res[c.resource_uid].name if c.resource_uid else None,
                            "week": schedule.week_words(c.days) if c.resource_uid is None else None,

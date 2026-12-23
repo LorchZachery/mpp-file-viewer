@@ -78,7 +78,7 @@ let shut=new Set(),q="",filt="";
 const now=new Date(),today=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate(),now.getHours());
 const pass=t=>{
  if(filt==="open"&&t.p>=100)return false;
- if(filt==="late"&&!(t.p<100&&t.F<today&&!t.u))return false;
+ if(filt==="late"&&!(t.p<100&&t.F<Math.floor(today/DAY)*DAY&&!t.u&&t.a))return false;
  if(filt==="crit"&&!(t.c&&!t.u))return false;
  if(filt==="mile"&&!t.m)return false;
  if(filt==="noassign"&&(t.w||t.u||t.m))return false;

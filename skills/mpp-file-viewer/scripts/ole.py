@@ -21,6 +21,7 @@ class Ole:
         if len(data) < 1536:
             raise OleError("the file is cut short (damaged or not fully downloaded)")
         self.data = data
+        self.damaged = False  # set when a part turns out shorter than the file says it is
         sec_shift, mini_shift = struct.unpack_from("<HH", data, 0x1E)
         if sec_shift not in (9, 12) or mini_shift != 6:
             raise OleError("the file is damaged (its header has an impossible sector size)")
@@ -32,16 +33,14 @@ class Ole:
         difat = list(struct.unpack_from("<109I", data, 0x4C))
         sec, guard, per = first_difat, 0, self.sec_size // 4 - 1
         while sec < 0xFFFFFFFA and guard < 10000:
-            vals = struct.unpack_from("<%dI" % (per + 1), self._sector(sec))
+            vals = struct.unpack_from("<%dI" % (per + 1), self._table(sec))
             difat.extend(vals[:per])
             sec = vals[per]
             guard += 1
         fat = []
-        for s in [s for s in difat if s < 0xFFFFFFFA][:n_fat or None]:
-            if s >= self.n_sectors:
-                continue
-            fat.extend(struct.unpack("<%dI" % (self.sec_size // 4), self._sector(s)))
-        if not fat:
+        for s in [s for s in difat if s < 0xFFFFFFFA][:min(n_fat or self.n_sectors, self.n_sectors)]:
+            fat.extend(struct.unpack("<%dI" % (self.sec_size // 4), self._table(s)))
+        if all(s == FREESECT for s in fat):
             raise OleError("the file is damaged (its allocation table is missing)")
         self.fat = fat
         mf = self._chain(first_minifat) if first_minifat < 0xFFFFFFFA else b""
@@ -67,12 +66,11 @@ class Ole:
 
     def _sector(self, n):
         off = (n + 1) * self.sec_size
-        chunk = self.data[off:off + self.sec_size]
-        if len(chunk) < self.sec_size:
-            if not chunk:
-                raise OleError("the file is damaged or cut short (a part points past the end of the file)")
-            chunk += b"\0" * (self.sec_size - len(chunk))
-        return chunk
+        return self.data[off:off + self.sec_size]
+
+    def _table(self, n):
+        """A sector of the allocation table. What's missing counts as free, so the rest keeps its place."""
+        return self._sector(n).ljust(self.sec_size, b"\xff")
 
     def _chain(self, start, size=None):
         out, sec, seen = [], start, set()
@@ -83,6 +81,8 @@ class Ole:
                 break
             sec = self.fat[sec]
         data = b"".join(out)
+        if len(data) < size if size is not None else sec != ENDOFCHAIN or len(data) < len(out) * self.sec_size:
+            self.damaged = True
         return data if size is None else data[:size]
 
     def _mini(self, start, size):
@@ -92,7 +92,10 @@ class Ole:
             off = sec * 64
             out.append(self.ministream[off:off + 64])
             sec = self.minifat[sec]
-        return b"".join(out)[:size]
+        data = b"".join(out)[:size]
+        if len(data) < size:
+            self.damaged = True
+        return data
 
     def children(self, idx):
         if idx in self._kids:

@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import zipfile
+import zlib
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import mppread  # noqa: E402
@@ -22,10 +23,9 @@ class InputError(Exception):
 class Source:
     """One input file: a path on disk or a member of a zip."""
 
-    def __init__(self, label, data_fn, size):
+    def __init__(self, label, data_fn):
         self.label = label
         self._data_fn = data_fn
-        self.size = size
 
     def read(self):
         return self._data_fn()
@@ -70,16 +70,13 @@ def collect(inputs, recursive=True):
 
 
 def _file_source(path, label):
-    size = os.path.getsize(path)
-
     def read():
+        size = os.path.getsize(path)
         if size > MAX_FILE:
             raise mppread.MppError("it is %d MB, far bigger than any Project file" % (size // (1 << 20)))
         with open(path, "rb") as fh:
             return fh.read()
-    s = Source(label, read, size)
-    s.path = path
-    return s
+    return Source(label, read)
 
 
 def _zip_sources(path, notes):
@@ -102,9 +99,7 @@ def _zip_sources(path, notes):
             notes.append("%s in %s is too big to be a Project file; skipped" % (info.filename, os.path.basename(path)))
             continue
         label = "%s/%s" % (os.path.basename(path), info.filename)
-        s = Source(label, (lambda z=z, n=info.filename: z.read(n)), info.file_size)
-        s.path = None
-        out.append(s)
+        out.append(Source(label, lambda z=z, i=info: z.read(i)))
     return out
 
 
@@ -112,7 +107,7 @@ def load(source):
     """(Project, None) or (None, reason)."""
     try:
         data = source.read()
-    except (OSError, zipfile.BadZipFile, RuntimeError) as e:
+    except (OSError, zipfile.BadZipFile, RuntimeError, zlib.error, EOFError) as e:
         return None, "couldn't read it (%s)" % e
     except mppread.MppError as e:
         return None, str(e)
@@ -120,7 +115,8 @@ def load(source):
         return mppread.load(data), None
     except mppread.MppError as e:
         return None, str(e)
-    except (MemoryError, RecursionError, ValueError, IndexError, KeyError, TypeError, struct.error):
+    except (MemoryError, RecursionError, ValueError, IndexError, KeyError, TypeError, AttributeError,
+            OverflowError, struct.error):
         return None, "it is too damaged to read"
 
 
@@ -165,14 +161,19 @@ def find_browser():
 def browser_pdf(browser, html_path, pdf_path):
     cmd = [browser, "--headless=new", "--disable-gpu", "--no-first-run", "--disable-extensions",
            "--disable-background-networking", "--disable-component-update", "--disable-sync",
-           "--no-default-browser-check", "--no-pdf-header-footer", "--print-to-pdf=" + pdf_path,
+           "--no-default-browser-check", "--no-pdf-header-footer",
            pathlib.Path(os.path.abspath(html_path)).as_uri()]
     if os.name == "posix" and hasattr(os, "geteuid") and os.geteuid() == 0:
         cmd.insert(1, "--no-sandbox")  # Chrome refuses to run as root without it (containers)
     with tempfile.TemporaryDirectory() as prof:
         cmd.insert(1, "--user-data-dir=" + prof)
+        out = os.path.join(prof, "out.pdf")  # not pdf_path: an older PDF there would look like success
+        cmd.insert(1, "--print-to-pdf=" + out)
         try:
             subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120, check=False)
         except (OSError, subprocess.TimeoutExpired):
             return False
-    return os.path.exists(pdf_path) and os.path.getsize(pdf_path) > 0
+        if os.path.exists(out) and os.path.getsize(out) > 0:
+            shutil.copyfile(out, pdf_path)
+            return True
+    return False

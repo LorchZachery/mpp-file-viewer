@@ -105,6 +105,16 @@ class View:
     def column_name(self, kind, label):
         return self.p.names[kind].get(label, label)
 
+    def custom_columns(self, kind, rows, cols):
+        """[(header, value of a row)]. A name another column has gets the field's own: "Start (Text1)"."""
+        used, out = {h for h, _f in cols} | {"Unique ID", "Successors", "Under"}, []
+        for label in self.custom_labels(kind, rows):
+            name = self.column_name(kind, label)
+            name = "%s (%s)" % (name, label) if name in used else name
+            used.add(name)
+            out.append((name, lambda r, k=label: r.custom.get(k)))
+        return out
+
     def custom_labels(self, kind, rows):
         """Custom columns in use, in Project's order."""
         order = ["Text", "Number", "Date", "Start", "Finish", "Cost", "Flag"]
@@ -131,8 +141,7 @@ class View:
                  ("Task Mode", lambda t: "Manual" if t.manual else ""), ("Inactive", lambda t: not t.active),
                  ("Hyperlink", lambda t: t.link), ("Notes", lambda t: t.notes)]
         cols = main + [(h, fn) for h, fn in extra if any(fn(t) for t in self.tasks)]
-        for label in self.custom_labels("task", self.tasks):
-            cols.append((self.column_name("task", label), lambda t, k=label: t.custom.get(k)))
+        cols += self.custom_columns("task", self.tasks, cols)
         cols.append(("Unique ID", lambda t: t.uid))
         return [h for h, _f in cols], [[fn(t) for _h, fn in cols] for t in self.tasks]
 
@@ -145,8 +154,7 @@ class View:
                  ("Work (h)", lambda r: hours(r.work) if r.type == "Work" else None),
                  ("Cost", lambda r: money(r.cost)), ("Code", lambda r: r.code), ("Notes", lambda r: r.notes)]
         cols = main + [(h, fn) for h, fn in extra if any(fn(r) for r in p.resources)]
-        for label in self.custom_labels("resource", p.resources):
-            cols.append((self.column_name("resource", label), lambda r, k=label: r.custom.get(k)))
+        cols += self.custom_columns("resource", p.resources, cols)
         cols.append(("Unique ID", lambda r: r.uid))
         return [h for h, _f in cols], [[fn(r) for _h, fn in cols] for r in p.resources]
 
