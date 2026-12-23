@@ -1,0 +1,28 @@
+{
+  "name": "mpp-file-viewer",
+  "version": "1.0.0",
+  "description": "Microsoft Project .mpp file viewer and converter: open MPP files without Microsoft Project, convert MPP to Excel, PDF Gantt chart, web page, CSV and XML, and ask what's late or critical. Tested Python scripts, no upload, works on Mac, Windows and Linux.",
+  "author": {
+    "name": "Lorch Labs LLC",
+    "url": "https://lorchlabs.com"
+  },
+  "homepage": "https://lorchlabs.com/skills/mpp-file-viewer",
+  "repository": "https://github.com/LorchZachery/mpp-file-viewer",
+  "license": "MIT",
+  "keywords": [
+    "mpp file viewer",
+    "mpp file",
+    "open mpp file without microsoft project",
+    "mpp to excel",
+    "mpp to pdf",
+    "convert mpp to excel",
+    "microsoft project viewer",
+    "ms project viewer",
+    "open mpp file on mac",
+    "mpp to xml",
+    "mpp converter",
+    "gantt chart from mpp",
+    "project online retirement",
+    "edit mpp file without microsoft project"
+  ]
+}

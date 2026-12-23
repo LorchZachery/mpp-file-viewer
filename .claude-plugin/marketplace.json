@@ -1,0 +1,18 @@
+{
+  "name": "mpp-file-viewer",
+  "owner": {
+    "name": "Lorch Labs LLC",
+    "url": "https://lorchlabs.com"
+  },
+  "metadata": {
+    "description": "MPP file viewer skill: open Microsoft Project files without Microsoft Project and convert MPP to Excel, PDF, a web page, CSV and XML."
+  },
+  "plugins": [
+    {
+      "name": "mpp-file-viewer",
+      "source": "./",
+      "version": "1.0.0",
+      "description": "Open, question and convert Microsoft Project .mpp files with tested scripts: MPP to Excel, MPP to PDF Gantt chart, an offline web viewer, CSV and Project XML, no Microsoft Project needed."
+    }
+  ]
+}
