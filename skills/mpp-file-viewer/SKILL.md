@@ -19,7 +19,7 @@ Open, question and convert Microsoft Project `.mpp` files with deterministic scr
 - **Dates, durations, costs and percentages come from the file.** They are what Project last calculated and saved. The scripts don't reschedule anything, so don't present your own arithmetic as the plan's dates.
 - **"Late" compares with a date.** `--late` lists unfinished tasks whose finish date is before today, or before `--as-of DATE`. Say which date was used. If the user asks about an old plan, mention when it was last saved.
 - **Report every count and note** the scripts print: files converted and failed, tasks, resources, warnings. Never summarize a note away.
-- **It can't write .mpp.** For editing, give Project XML (`--to xml`), which Microsoft Project opens and can save as .mpp, or the Excel file. Say so before the user relies on it.
+- **It can't write .mpp.** For editing, give Project XML (`--to xml`), Microsoft Project's own exchange format (not yet tested in Microsoft Project itself), or the Excel file. Say so before the user relies on it.
 
 ## Running the scripts
 

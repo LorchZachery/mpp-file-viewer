@@ -36,7 +36,7 @@ Microsoft Project has no Mac version. The skill runs on macOS with any Python 3.
 `info.py plan.mpp --late` lists unfinished tasks whose finish date has passed. `--who "Ann" --from 2026-03-01 --to 2026-03-31` lists one person's month. `--critical`, `--milestones`, `--open` and `--find TEXT` work the same way and can be combined.
 
 ### How do I edit an MPP file without Microsoft Project?
-`convert.py plan.mpp -o out --to xml` writes Project XML, which you can edit in ProjectLibre (free) or import into Smartsheet and other planners. It holds tasks, links, calendars, resources, assignments and baselines, and Microsoft Project opens it too. Planners that don't take XML usually take the Excel file.
+`convert.py plan.mpp -o out --to xml` writes Project XML, which you can edit in ProjectLibre (free) or import into Smartsheet and other planners. It holds tasks, links, calendars, resources, assignments and baselines. It is Microsoft Project's own exchange format, but we haven't tried these files in Microsoft Project itself yet. Planners that don't take XML usually take the Excel file.
 
 ### What happened to my files when Project Online retired?
 .mpp files you saved still work, and this skill opens them. Plans that were only online and never saved as .mpp aren't in a file; ask your Microsoft 365 administrator what was exported.
@@ -147,7 +147,7 @@ Run the tests with `python3 -m pytest -q tests` (or `python3 -m unittest discove
 No. Every date, duration, cost and percentage is the one Microsoft Project saved in the file.
 
 **Can it edit or save .mpp files?**
-No. Use the Project XML: Microsoft Project opens it and can save it as .mpp, and ProjectLibre can edit it.
+No. Use the Project XML instead: ProjectLibre can edit it. It is Microsoft Project's own exchange format, but we haven't tried these files in Microsoft Project itself yet.
 
 **Does the PDF look like my view in Project?**
 It has the same tasks and bars, but not your colors, fonts or column choice. The skill draws its own clean Gantt chart.
