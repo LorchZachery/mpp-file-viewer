@@ -20,6 +20,7 @@ import make_mpp  # noqa: E402
 import mppkit  # noqa: E402
 import schedule  # noqa: E402
 import test_reader  # noqa: E402
+import xlsxout  # noqa: E402
 import xmlout  # noqa: E402
 import mppread  # noqa: E402
 
@@ -72,6 +73,10 @@ class Info(unittest.TestCase):
         self.assertIn("- Predecessors: 3, 4", out)
         self.assertIn("- Under: PREPARATORY PHASE > System requirements analysis", out)
         self.assertIn("No task has that ID", run("info.py", TRACK, "--id", "999")[1])
+
+    def test_a_negative_limit_means_all(self):
+        out = run("info.py", TRACK, "--tasks", "--limit", "-1")[1]
+        self.assertEqual(out, run("info.py", TRACK, "--tasks", "--limit", "0")[1])
 
     def test_exit_codes(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -160,6 +165,12 @@ class Convert(unittest.TestCase):
         self.convert(src, "--to", "csv")
         with open(self.path("f", "f-tasks.csv"), encoding="utf-8-sig") as fh:
             self.assertIn("'=1+1", fh.read())
+
+    def test_excel_headers_are_cleaned_too(self):
+        path = os.path.join(self.tmp.name, "h.xlsx")
+        xlsxout.write(path, [("Tasks", ["Bad\x02Name"], [["v"]], None, None)])
+        with zipfile.ZipFile(path) as z:
+            self.assertIn("BadName", minidom.parseString(z.read("xl/worksheets/sheet1.xml")).toxml())
 
     def test_csv_headers_cannot_run_as_formulas(self):
         path = os.path.join(self.tmp.name, "h.csv")

@@ -45,7 +45,7 @@ def _sheet(heads, rows, levels, bold):
                ' outlineLevelRow="%d"' % deepest if deepest else "")]
     out += ['<col min="%d" max="%d" width="%d" customWidth="1"/>' % (i + 1, i + 1, w) for i, w in enumerate(widths)]
     out.append('</cols><sheetData><row r="1">')
-    out += ['<c r="%s1" s="%d" t="inlineStr"><is><t>%s</t></is></c>' % (_col(i), HEAD, escape(h))
+    out += ['<c r="%s1" s="%d" t="inlineStr"><is><t>%s</t></is></c>' % (_col(i), HEAD, escape(_BAD.sub("", h)))
             for i, h in enumerate(heads)]
     out.append("</row>")
     for n, r in enumerate(rows):

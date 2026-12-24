@@ -178,6 +178,7 @@ def main(argv=None):
     ap.add_argument("--no-recursive", action="store_true", help="only the top level of folders")
     ap.add_argument("--json", action="store_true", help="JSON instead of Markdown (never cut by --limit)")
     a = ap.parse_args(argv)
+    a.limit = max(a.limit, 0)
     if not a.inputs:
         import find_files
         return find_files.main(["--json"] if a.json else [])
