@@ -45,7 +45,7 @@ Microsoft Project has no Mac version. The skill runs on macOS with any Python 3.
 Files from Project 2000, 2002, 2003, 2007, 2010, 2013, 2016, 2019, 2021, 2024 and Microsoft 365, including .mpt templates. Not Project 98 and older, and not files that need a password to open.
 
 ### Is it safe? Do my files get uploaded?
-No upload. The scripts run on your computer (or in your AI tool's sandbox) and make no network requests. The web page holds everything in one file and its security policy blocks network requests. The original .mpp is only read, never changed.
+No upload when you install the skill: the scripts run on your computer (or in your AI tool's sandbox) and make no network requests. Only the optional hosted server receives your file, and it deletes it when the tool finishes. The web page holds everything in one file and its security policy blocks network requests. The original .mpp is only read, never changed.
 
 A free **MPP file viewer**, **MPP to Excel converter**, **MPP to PDF converter** and **Microsoft Project reader** your AI assistant can run, with no upload and no Microsoft Project.
 
@@ -111,6 +111,23 @@ This uses the open-source [`skills`](https://github.com/vercel-labs/skills) inst
 1. Download `mpp-file-viewer.zip` from [Releases](https://github.com/LorchZachery/mpp-file-viewer/releases).
 2. In ChatGPT, open **Skills** (at the time of writing: **Plugins** in the sidebar, then the **Skills** tab), choose **Add**, then **Upload from your computer**.
 3. Skills in ChatGPT are currently available on Business, Enterprise, Healthcare and Edu workspaces, and a workspace admin may need to enable skill uploads. Menu names change; check OpenAI's help center if yours differ.
+
+### Remote MCP server: ChatGPT, Claude and other apps, nothing to install
+
+The same scripts also run as a free remote MCP server. No account, no sign-in:
+
+```text
+https://mpp-mcp.lorchlabs.com/mcp
+```
+
+- **ChatGPT**: open **Plugins**, choose **+**, then **Add custom MCP server**, paste the URL and pick **No authentication**. Then attach your file in a chat and ask.
+- **Claude**: **Customize > Connectors > Add custom connector**, paste the URL, choose **No sign-in**.
+- **Claude Code**: `claude mcp add --transport http mpp-file-viewer https://mpp-mcp.lorchlabs.com/mcp`
+- **Codex**: `codex mcp add mpp-file-viewer --url https://mpp-mcp.lorchlabs.com/mcp`
+
+ChatGPT passes attached files to the server. Other apps need a direct download link to the file, so for a file on your computer install the skill above instead.
+
+With the server, your file is sent to it, processed in memory and deleted when the tool finishes. Results are deleted within an hour. Setup for VS Code, Cursor and other clients: [lorchlabs.com/mcp](https://lorchlabs.com/mcp).
 
 ### Manual install
 
